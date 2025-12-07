@@ -1,0 +1,224 @@
+      <!-- Chatbot Flutuante -->
+<div id="chatbot-container" class="fixed bottom-6 right-6 z-50">
+  <!-- Botão Flutuante -->
+  <button id="chatbot-toggle" class="bg-[#FFB700] text-white w-14 h-14 rounded-full shadow-lg flex items-center justify-center hover:scale-110 transition-transform">
+    <i class="fas fa-comments text-2xl"></i>
+  </button>
+
+  <!-- Janela do Chat -->
+  <div id="chatbot-box" class="hidden w-80 h-96 bg-white rounded-2xl shadow-xl flex flex-col overflow-hidden border border-gray-200">
+    <div class="bg-[#004C01] text-white px-4 py-3 flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <i class="fas fa-sun text-[#FFB700]"></i>
+        <span class="font-semibold">Suntech Assistente</span>
+      </div>
+         <button id="chatbot-close" class="hover:text-[#FFB700]"><i class="fas fa-times"></i></button>
+    </div>
+
+    <div id="chatbot-messages" class="flex-1 p-4 overflow-y-auto space-y-3 text-sm">
+      <div class="bg-gray-100 text-gray-800 p-2 rounded-lg w-fit max-w-[80%]">
+        Olá! 👋 Sou o assistente da <b>Suntech Solar</b>.<br>
+        Como posso te ajudar hoje?
+      </div>
+    </div>
+
+    <div class="p-3 border-t flex items-center gap-2">
+      <input id="chatbot-input" type="text" placeholder="Digite sua mensagem..." class="flex-1 border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-[#FFB700] focus:outline-none">
+      <button id="chatbot-send" class="bg-[#FFB700] text-white px-3 py-2 rounded-md hover:bg-[#FFB700]/90">
+        <i class="fas fa-paper-plane"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const toggle = document.getElementById("chatbot-toggle");
+  const box = document.getElementById("chatbot-box");
+  const closeBtn = document.getElementById("chatbot-close");
+  const sendBtn = document.getElementById("chatbot-send");
+  const input = document.getElementById("chatbot-input");
+  const messages = document.getElementById("chatbot-messages");
+
+  // DADOS DO CLIENTE
+  let etapa = 0;
+  let tipoFluxo = ""; // "orcamento" ou "simulacao"
+  let dados = {
+    nome: "",
+    cidade: "",
+    consumo: "",
+    area: "",
+    placa: "",
+    quantidade: ""
+  };
+
+  // --- EXIBIR MENSAGENS ---
+  function adicionarMensagem(texto, tipo) {
+    const div = document.createElement("div");
+    div.classList.add("p-2", "rounded-lg", "max-w-[80%]");
+    if (tipo === "user") {
+      div.classList.add("bg-[#FFB700]/20", "text-right", "ml-auto");
+    } else {
+      div.classList.add("bg-gray-100", "text-gray-800");
+    }
+    div.innerHTML = texto;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  // --- BOTÕES SIM / NÃO ---
+  function adicionarBotoesSimNao(callbackSim, callbackNao) {
+    const div = document.createElement("div");
+    div.classList.add("flex", "gap-2", "mt-2");
+
+    const btnSim = document.createElement("button");
+    btnSim.textContent = "Sim";
+    btnSim.classList.add("bg-[#004C01]", "text-white", "px-3", "py-1", "rounded-md");
+    btnSim.onclick = () => { div.remove(); adicionarMensagem("Sim", "user"); callbackSim(); };
+
+    const btnNao = document.createElement("button");
+    btnNao.textContent = "Não";
+    btnNao.classList.add("bg-gray-300", "text-gray-800", "px-3", "py-1", "rounded-md");
+    btnNao.onclick = () => { div.remove(); adicionarMensagem("Não", "user"); callbackNao(); };
+
+    div.appendChild(btnSim);
+    div.appendChild(btnNao);
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  // --- BOTÕES INICIAIS ---
+  function adicionarBotoesInicio(callbackOrcamento, callbackSimulacao) {
+    const div = document.createElement("div");
+    div.classList.add("flex", "flex-col", "gap-3", "mt-3");
+
+    const btnOrcamento = document.createElement("button");
+    btnOrcamento.textContent = "📞 Solicitar Orçamento";
+    btnOrcamento.classList.add("bg-[#25D366]", "text-white", "px-3", "py-2", "rounded-lg");
+    btnOrcamento.onclick = () => {
+      tipoFluxo = "orcamento";
+      div.remove();
+      adicionarMensagem("📞 Solicitar Orçamento", "user");
+      callbackOrcamento();
+    };
+
+    const btnSimulacao = document.createElement("button");
+    btnSimulacao.textContent = "⚡ Realizar Simulação";
+    btnSimulacao.classList.add("bg-[#004C01]", "text-white", "px-3", "py-2", "rounded-lg");
+    btnSimulacao.onclick = () => {
+      tipoFluxo = "simulacao";
+      div.remove();
+      adicionarMensagem("⚡ Realizar Simulação", "user");
+      callbackSimulacao();
+    };
+
+    div.appendChild(btnOrcamento);
+    div.appendChild(btnSimulacao);
+    messages.appendChild(div);
+  }
+
+  // --- WHATSAPP ---
+  function adicionarBotaoWhatsApp() {
+    const numero = "5569993853683";
+
+    let mensagem = "Olá! Tenho interesse em atendimento.\n\n";
+
+    mensagem += `Nome: ${dados.nome}\nCidade: ${dados.cidade}\nConsumo médio: ${dados.consumo} kWh\n`;
+
+    // SE FOR SIMULAÇÃO › ADICIONA OS CAMPOS EXTRAS
+    if (tipoFluxo === "simulacao") {
+      mensagem += `Área disponível: ${dados.area} m²\nPlaca desejada: ${dados.placa}w\nQuantidade de placas: ${dados.quantidade}\n`;
+    }
+
+    const link = `https://wa.me/${numero}?text=${encodeURIComponent(mensagem)}`;
+
+    const btn = document.createElement("a");
+    btn.href = link;
+    btn.target = "_blank";
+    btn.innerHTML = "📞 Enviar informações no WhatsApp";
+    btn.classList.add("block", "mt-3", "bg-[#25D366]", "text-white", "py-2", "rounded-md");
+
+    messages.appendChild(btn);
+  }
+
+  // INÍCIO
+  setTimeout(() => {
+    adicionarMensagem("Olá! 😊 Eu sou o assistente da Suntech Solar.", "bot");
+    setTimeout(() => {
+      adicionarMensagem("Como posso te ajudar hoje?", "bot");
+      adicionarBotoesInicio(() => {
+        etapa = 1;
+        adicionarMensagem("Qual o seu nome completo?", "bot");
+      }, () => {
+        etapa = 1;
+        adicionarMensagem("Qual o seu nome completo?", "bot");
+      });
+    }, 1000);
+  }, 800);
+
+  // PROCESSAR ETAPAS
+  input.addEventListener("keypress", e => { if (e.key === "Enter") processarEtapa(); });
+  sendBtn.addEventListener("click", processarEtapa);
+
+  function processarEtapa() {
+    const texto = input.value.trim();
+    if (!texto) return;
+
+    adicionarMensagem(texto, "user");
+    input.value = "";
+
+    switch (etapa) {
+      case 1:
+        dados.nome = texto;
+        adicionarMensagem("Qual cidade você mora?", "bot");
+        etapa = 2;
+        break;
+
+      case 2:
+        dados.cidade = texto;
+        adicionarMensagem("Qual o consumo médio mensal (em kWh)?", "bot");
+        etapa = 3;
+        break;
+
+      case 3:
+        dados.consumo = texto;
+
+        if (tipoFluxo === "orcamento") {
+          adicionarBotaoWhatsApp();
+        } else {
+          adicionarMensagem("Qual o tamanho da área disponível (m²)?", "bot");
+          etapa = 4;
+        }
+        break;
+
+      case 4:
+        dados.area = texto;
+        adicionarMensagem("Qual potência da placa você deseja (ex: 550W)?", "bot");
+        etapa = 5;
+        break;
+
+      case 5:
+        dados.placa = texto;
+        adicionarMensagem("Quantas placas deseja instalar?", "bot");
+        etapa = 6;
+        break;
+
+      case 6:
+        dados.quantidade = texto;
+        adicionarBotaoWhatsApp();
+        break;
+    }
+  }
+
+  // ABRIR / FECHAR CHAT
+  toggle.addEventListener("click", () => {
+    box.classList.toggle("hidden");
+    toggle.classList.add("hidden");
+  });
+
+  closeBtn.addEventListener("click", () => {
+    box.classList.add("hidden");
+    toggle.classList.remove("hidden");
+  });
+});
+</script>
